@@ -10,7 +10,7 @@ BOT_TOKEN = "9039265398:AAEkaTkIJ-" + "zAliUJ8jbJ781w0xj0n3qetpo"
 ADMIN_ID = 9248149429
 CHANNEL_ID = "@insiderefootball"
 BUY_BANNER_PHOTO = "AgACAgIAAxkBAAOyax6VsxKIZpzm6CB4qbXu8UrsuhUAAj4maxvbrPlIsX19mSPY-dkBAAMCAAN5AAM9BA"
-ADMIN_LIST = "▪️ Ega: @Ilkhomov_707\n▪️ Ega: @akhtamovich11\n▪️ Admin: @ilxomovabu"
+ADMIN_LIST = "@Ilkhomov_707\n@akhtamovich11\n@ilxomovabu"
 
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
@@ -25,8 +25,14 @@ class Buy(StatesGroup):
 class Drop(StatesGroup):
     pr = State()
 
-def menu():
-    return ReplyKeyboardMarkup(keyboard=[[KeyboardButton(text="➕ E'lon berish"), KeyboardButton(text="📁 E'lonlarim")], [KeyboardButton(text="👨‍💻 Adminlar"), KeyboardButton(text="💰 Balans")], [KeyboardButton(text="💰 E'lon narxlari")]], resize_keyboard=True)
+class PostChan(StatesGroup):
+    msg = State()
+
+def menu(uid=0):
+    kb = [[KeyboardButton(text="➕ E'lon berish"), KeyboardButton(text="📁 E'lonlarim")], [KeyboardButton(text="👨‍💻 Adminlar"), KeyboardButton(text="💰 Balans")], [KeyboardButton(text="💰 E'lon narxlari")]]
+    if uid == ADMIN_ID:
+        kb.append([KeyboardButton(text="📢 Kanalga post yuborish")])
+    return ReplyKeyboardMarkup(keyboard=kb, resize_keyboard=True)
 
 def c_menu():
     return ReplyKeyboardMarkup(keyboard=[[KeyboardButton(text="❌ Bekor qilish")]], resize_keyboard=True)
@@ -39,13 +45,15 @@ def ob_menu():
 
 def gc_menu():
     return ReplyKeyboardMarkup(keyboard=[[KeyboardButton(text="🟢 Toza"), KeyboardButton(text="🔗 Ulangan")], [KeyboardButton(text="❌ Bekor qilish")]], resize_keyboard=True)
-
 def cap_text(a):
     if a["tp"] == "s":
-        st = "<b>#SOTILDI ✅</b>" if a["sold"] else ("<b>#FAQAT_OBMEN</b>" if a["pr"] == "Faqat obmen" else "<b>#SOTILADI</b>")
-        return f"{st}\n\n💵 <b>Narx:</b> {a['pr']}\n♻️ <b>Obmen:</b> {a['ob']}\n⚠️ <b>Google/GC:</b> {a['sc']}\n☎️ <b>Murojaat:</b> {a['ct']}\n\n📋 <b>Ma'lumot:</b>\n{a['inf']}\n\n♻️ <b>GARANT ADMINLAR:</b>\n{ADMIN_LIST}\n\n🔻 <b>BOT:</b> @efootball_uz_shop_bot"
-    st = "<b>#OLINDI ✅</b>" if a["sold"] else "<b>#OLINADI</b>"
-    return f"{st}\n\n💵 <b>Byudjet:</b> {a['bg']}\n📋 <b>Talablar:</b>\n{a['rq']}\n☎️ <b>Murojaat:</b> {a['ct']}\n\n♻️ <b>GARANT ADMINLAR:</b>\n{ADMIN_LIST}\n\n🔻 <b>BOT:</b> @efootball_uz_shop_bot"
+        if a["sold"]:
+            return f"<b>#SOTILDI ✅</b>\n\n<s>💵 <b>Narx:</b> {a['pr']}</s>\n<s>♻️ <b>Obmen:</b> {a['ob']}</s>\n<s>⚠️ <b>Google & Game Center:</b> {a['sc']}</s>\n☎️ <b>Murojaat:</b> Sotildi\n\n📋 <b>Qo'shimcha ma'lumot:</b>\n<blockquote>{a['inf']}</blockquote>\n\n<blockquote>Savdoni garant adminlar bilan qiling !</blockquote>\n\n<blockquote>Oldi sotdi Garant Adminlar:\n{ADMIN_LIST}</blockquote>\n\n<blockquote>E'lon berish uchun @efootball_uz_shop_bot</blockquote>"
+        st = "<b>#FAQAT_OBMEN</b>" if a["pr"] == "Faqat obmen" else "<b>#SOTILADI</b>"
+        return f"{st}\n\n💵 <b>Narx:</b> {a['pr']}\n♻️ <b>Obmen:</b> {a['ob']}\n⚠️ <b>Google & Game Center:</b> {a['sc']}\n☎️ <b>Murojaat:</b> {a['ct']}\n\n📋 <b>Qo'shimcha ma'lumot:</b>\n<blockquote>{a['inf']}</blockquote>\n\n<blockquote>Savdoni garant adminlar bilan qiling !</blockquote>\n\n<blockquote>Oldi sotdi Garant Adminlar:\n{ADMIN_LIST}</blockquote>\n\n<blockquote>E'lon berish uchun @efootball_uz_shop_bot</blockquote>"
+    if a["sold"]:
+        return f"<b>#OLINDI ✅</b>\n\n<s>💵 <b>Byudjet:</b> {a['bg']}</s>\n☎️ <b>Murojaat:</b> Olindi\n\n📋 <b>Talablar:</b>\n<blockquote>{a['rq']}</blockquote>\n\n<blockquote>Oldi sotdi Garant Adminlar:\n{ADMIN_LIST}</blockquote>"
+    return f"<b>#OLINADI</b>\n\n💵 <b>Byudjet:</b> {a['bg']}\n☎️ <b>Murojaat:</b> {a['ct']}\n\n📋 <b>Talablar:</b>\n<blockquote>{a['rq']}</blockquote>\n\n<blockquote>Savdoni garant adminlar bilan qiling !</blockquote>\n\n<blockquote>Oldi sotdi Garant Adminlar:\n{ADMIN_LIST}</blockquote>\n\n<blockquote>E'lon berish uchun @efootball_uz_shop_bot</blockquote>"
 
 def ad_kb(i, a):
     if a["sold"]:
@@ -62,30 +70,44 @@ def ad_kb(i, a):
 async def st(m: types.Message, state: FSMContext):
     await state.clear()
     t = "❌ Bekor qilindi." if m.text == "❌ Bekor qilish" else "⚽ <b>eFootball™ Savdo Markazi</b>\n🎁 Hozircha e'lon berish <b>BEPUL</b>!"
-    await m.answer(t, reply_markup=menu(), parse_mode="HTML")
+    await m.answer(t, reply_markup=menu(m.from_user.id), parse_mode="HTML")
+
+@dp.message(F.text == "📢 Kanalga post yuborish")
+async def pc1(m: types.Message, state: FSMContext):
+    if m.from_user.id != ADMIN_ID:
+        return
+    await state.set_state(PostChan.msg)
+    await m.answer("📢 <b>Kanalga yubormoqchi bo'lgan xabaringizni tashlang</b> (matn, rasm, golos yoki yumaloq video):", reply_markup=c_menu(), parse_mode="HTML")
+
+@dp.message(PostChan.msg)
+async def pc2(m: types.Message, state: FSMContext):
+    if m.from_user.id != ADMIN_ID:
+        return
+    await m.copy_to(chat_id=CHANNEL_ID)
+    await state.clear()
+    await m.answer("✅ <b>Xabar kanalga yuborildi!</b>", reply_markup=menu(m.from_user.id), parse_mode="HTML")
 
 @dp.message(F.text == "👨‍💻 Adminlar")
 async def adm(m: types.Message, state: FSMContext):
     await state.clear()
-    await m.answer(f"♻️ <b>GARANT ADMINLAR:</b>\n\n{ADMIN_LIST}", reply_markup=menu(), parse_mode="HTML")
+    await m.answer(f"♻️ <b>GARANT ADMINLAR:</b>\n\n<blockquote>{ADMIN_LIST}</blockquote>", reply_markup=menu(m.from_user.id), parse_mode="HTML")
 
 @dp.message(F.text == "💰 E'lon narxlari")
 async def prc(m: types.Message, state: FSMContext):
     await state.clear()
-    await m.answer("📊 <b>Narxlar:</b>\n🔺 Sotish — 3 000 so'm\n🔻 Olish — 3 000 so'm\n\n🎁 <b>Hozircha TEKIN (0 so'm)!</b>", reply_markup=menu(), parse_mode="HTML")
+    await m.answer("📊 <b>Narxlar:</b>\n🔺 Sotish — 3 000 so'm\n🔻 Olish — 3 000 so'm\n\n🎁 <b>Hozircha TEKIN (0 so'm)!</b>", reply_markup=menu(m.from_user.id), parse_mode="HTML")
 
 @dp.message(F.text == "💰 Balans")
 async def bal(m: types.Message, state: FSMContext):
     await state.clear()
-    await m.answer("💳 Balans: <b>0 so'm</b>\n🎁 Hozircha e'lon berish bepul!", reply_markup=menu(), parse_mode="HTML")
-
-@dp.message(F.text == "📁 E'lonlarim")
+    await m.answer("💳 Balans: <b>0 so'm</b>\n🎁 Hozircha e'lon berish bepul!", reply_markup=menu(m.from_user.id), parse_mode="HTML")
+    @dp.message(F.text == "📁 E'lonlarim")
 async def mya(m: types.Message, state: FSMContext):
     await state.clear()
     ua = [(i, a) for i, a in ads.items() if a["u"] == m.from_user.id]
     if not ua:
-        return await m.answer("📁 Sizda hozircha e'lonlar yo'q.", reply_markup=menu())
-    await m.answer(f"📁 E'lonlaringiz: <b>{len(ua)} ta</b>", reply_markup=menu(), parse_mode="HTML")
+        return await m.answer("📁 Sizda hozircha e'lonlar yo'q.", reply_markup=menu(m.from_user.id))
+    await m.answer(f"📁 E'lonlaringiz: <b>{len(ua)} ta</b>", reply_markup=menu(m.from_user.id), parse_mode="HTML")
     for i, a in ua:
         cap = cap_text(a)
         kb = ad_kb(i, a) if a["m"] else None
@@ -94,6 +116,7 @@ async def mya(m: types.Message, state: FSMContext):
             await m.answer_photo(a["p"], caption=cap + st_t, reply_markup=kb, parse_mode="HTML")
         else:
             await m.answer(cap + st_t, reply_markup=kb, parse_mode="HTML")
+
 @dp.message(F.text == "➕ E'lon berish")
 async def add(m: types.Message, state: FSMContext):
     await state.clear()
@@ -148,7 +171,7 @@ async def s6(m: types.Message, state: FSMContext):
     t = cap_text(ads[i])
     kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="✅ Tasdiqlash", callback_data=f"ok_{i}"), InlineKeyboardButton(text="❌ Rad etish", callback_data=f"no_{i}")]])
     await bot.send_photo(ADMIN_ID, d["p"], caption=f"🆕 <b>SOTISH E'LONI:</b>\n\n{t}", reply_markup=kb, parse_mode="HTML")
-    await m.answer("✅ <b>E'lon adminga yuborildi!</b>", reply_markup=menu(), parse_mode="HTML")
+    await m.answer("✅ <b>E'lon adminga yuborildi!</b>", reply_markup=menu(m.from_user.id), parse_mode="HTML")
 
 @dp.callback_query(F.data == "tb")
 async def b1(c: types.CallbackQuery, state: FSMContext):
@@ -176,8 +199,7 @@ async def b3(m: types.Message, state: FSMContext):
         await bot.send_photo(ADMIN_ID, bn, caption=f"🆕 <b>OLISH E'LONI:</b>\n\n{t}", reply_markup=kb, parse_mode="HTML")
     else:
         await bot.send_message(ADMIN_ID, f"🆕 <b>OLISH E'LONI:</b>\n\n{t}", reply_markup=kb, parse_mode="HTML")
-    await m.answer("✅ <b>Olish e'loningiz adminga yuborildi!</b>", reply_markup=menu(), parse_mode="HTML")
-
+    await m.answer("✅ <b>Olish e'loningiz adminga yuborildi!</b>", reply_markup=menu(m.from_user.id), parse_mode="HTML")
 @dp.message(F.photo)
 async def fid(m: types.Message):
     if m.from_user.id == ADMIN_ID:
@@ -233,7 +255,7 @@ async def dr2(m: types.Message, state: FSMContext):
     a = ads.get(i)
     if not a:
         await state.clear()
-        return await m.answer("❌ E'lon topilmadi.", reply_markup=menu())
+        return await m.answer("❌ E'lon topilmadi.", reply_markup=menu(m.from_user.id))
     num = m.text.replace(" ", "").replace(".", "").replace(",", "")
     if not num.isdigit():
         return await m.answer("❌ Faqat raqam yozing (masalan: 120000):")
@@ -249,11 +271,11 @@ async def dr2(m: types.Message, state: FSMContext):
     cap = cap_text(a)
     if a["ip"]:
         await bot.edit_message_caption(chat_id=CHANNEL_ID, message_id=a["m"], caption=cap, parse_mode="HTML")
-        await m.answer("✅ <b>Narx tushirildi va kanalda yangilandi!</b>", reply_markup=menu(), parse_mode="HTML")
+        await m.answer("✅ <b>Narx tushirildi va kanalda yangilandi!</b>", reply_markup=menu(m.from_user.id), parse_mode="HTML")
         await m.answer_photo(a["p"], caption=cap, reply_markup=ad_kb(i, a), parse_mode="HTML")
     else:
         await bot.edit_message_text(chat_id=CHANNEL_ID, message_id=a["m"], text=cap, parse_mode="HTML")
-        await m.answer("✅ <b>Narx tushirildi va kanalda yangilandi!</b>", reply_markup=menu(), parse_mode="HTML")
+        await m.answer("✅ <b>Narx tushirildi va kanalda yangilandi!</b>", reply_markup=menu(m.from_user.id), parse_mode="HTML")
         await m.answer(cap, reply_markup=ad_kb(i, a), parse_mode="HTML")
 
 @dp.callback_query(F.data.startswith("dn_"))
@@ -272,7 +294,9 @@ async def dn(c: types.CallbackQuery):
         await c.message.edit_text(text=nt, reply_markup=None, parse_mode="HTML")
     await c.answer("✅ Kanalda yopildi!", show_alert=True)
 
-async def wh(r): return web.Response(text="OK")
+async def wh(r):
+    return web.Response(text="OK")
+
 async def main():
     app = web.Application()
     app.router.add_get("/", wh)
