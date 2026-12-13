@@ -65,7 +65,6 @@ def ad_kb(i, a):
     bt = "🔴 Sotildi deb belgilash" if a["tp"] == "s" else "🟢 Olindi deb belgilash"
     btns.append(InlineKeyboardButton(text=bt, callback_data=f"dn_{i}"))
     return InlineKeyboardMarkup(inline_keyboard=[btns])
-
 @dp.message(F.text == "❌ Bekor qilish")
 @dp.message(CommandStart())
 async def st(m: types.Message, state: FSMContext):
@@ -102,6 +101,7 @@ async def prc(m: types.Message, state: FSMContext):
 async def bal(m: types.Message, state: FSMContext):
     await state.clear()
     await m.answer("💳 Balans: <b>0 so'm</b>\n🎁 Hozircha e'lon berish bepul!", reply_markup=menu(m.from_user.id), parse_mode="HTML")
+
 @dp.message(F.text == "📁 E'lonlarim")
 async def mya(m: types.Message, state: FSMContext):
     await state.clear()
@@ -173,7 +173,6 @@ async def s6(m: types.Message, state: FSMContext):
     kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="✅ Tasdiqlash", callback_data=f"ok_{i}"), InlineKeyboardButton(text="❌ Rad etish", callback_data=f"no_{i}")]])
     await bot.send_photo(ADMIN_ID, d["p"], caption=f"🆕 <b>SOTISH E'LONI:</b>\n\n{t}", reply_markup=kb, parse_mode="HTML")
     await m.answer("✅ <b>E'lon adminga yuborildi!</b>", reply_markup=menu(m.from_user.id), parse_mode="HTML")
-
 @dp.callback_query(F.data == "tb")
 async def b1(c: types.CallbackQuery, state: FSMContext):
     await state.set_state(Buy.bg)
@@ -294,3 +293,19 @@ async def dn(c: types.CallbackQuery):
     else:
         await bot.edit_message_text(chat_id=CHANNEL_ID, message_id=a["m"], text=nt, parse_mode="HTML")
         await c.message.edit_text(text=nt, reply_markup=None, parse_mode="HTML")
+    await c.answer("✅ Kanalda yopildi!", show_alert=True)
+
+async def wh(r):
+    return web.Response(text="OK")
+
+async def main():
+    app = web.Application()
+    app.router.add_get("/", wh)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    await web.TCPSite(runner, "0.0.0.0", int(os.environ.get("PORT", 8080))).start()
+    await bot.delete_webhook(drop_pending_updates=True)
+    await dp.start_polling(bot)
+
+if __name__ == "__main__":
+    asyncio.run(main())
