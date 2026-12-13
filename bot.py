@@ -45,6 +45,7 @@ def ob_menu():
 
 def gc_menu():
     return ReplyKeyboardMarkup(keyboard=[[KeyboardButton(text="🟢 Toza"), KeyboardButton(text="🔗 Ulangan")], [KeyboardButton(text="❌ Bekor qilish")]], resize_keyboard=True)
+
 def cap_text(a):
     if a["tp"] == "s":
         if a["sold"]:
@@ -101,7 +102,7 @@ async def prc(m: types.Message, state: FSMContext):
 async def bal(m: types.Message, state: FSMContext):
     await state.clear()
     await m.answer("💳 Balans: <b>0 so'm</b>\n🎁 Hozircha e'lon berish bepul!", reply_markup=menu(m.from_user.id), parse_mode="HTML")
-    @dp.message(F.text == "📁 E'lonlarim")
+@dp.message(F.text == "📁 E'lonlarim")
 async def mya(m: types.Message, state: FSMContext):
     await state.clear()
     ua = [(i, a) for i, a in ads.items() if a["u"] == m.from_user.id]
@@ -200,6 +201,7 @@ async def b3(m: types.Message, state: FSMContext):
     else:
         await bot.send_message(ADMIN_ID, f"🆕 <b>OLISH E'LONI:</b>\n\n{t}", reply_markup=kb, parse_mode="HTML")
     await m.answer("✅ <b>Olish e'loningiz adminga yuborildi!</b>", reply_markup=menu(m.from_user.id), parse_mode="HTML")
+
 @dp.message(F.photo)
 async def fid(m: types.Message):
     if m.from_user.id == ADMIN_ID:
@@ -292,19 +294,3 @@ async def dn(c: types.CallbackQuery):
     else:
         await bot.edit_message_text(chat_id=CHANNEL_ID, message_id=a["m"], text=nt, parse_mode="HTML")
         await c.message.edit_text(text=nt, reply_markup=None, parse_mode="HTML")
-    await c.answer("✅ Kanalda yopildi!", show_alert=True)
-
-async def wh(r):
-    return web.Response(text="OK")
-
-async def main():
-    app = web.Application()
-    app.router.add_get("/", wh)
-    runner = web.AppRunner(app)
-    await runner.setup()
-    await web.TCPSite(runner, "0.0.0.0", int(os.environ.get("PORT", 8080))).start()
-    await bot.delete_webhook(drop_pending_updates=True)
-    await dp.start_polling(bot)
-
-if __name__ == "__main__":
-    asyncio.run(main())
