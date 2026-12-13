@@ -1,257 +1,199 @@
-import os
-import asyncio
-import logging
+import os, asyncio
 from aiohttp import web
 from aiogram import Bot, Dispatcher, types, F
 from aiogram.filters import CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
-from aiogram.types import (
-    ReplyKeyboardMarkup, KeyboardButton,
-    InlineKeyboardMarkup, InlineKeyboardButton
-)
+from aiogram.types import ReplyKeyboardMarkup, KeyboardButton, InlineKeyboardMarkup, InlineKeyboardButton
 
-# ================= SOZLAMALAR =================
 BOT_TOKEN = "9039265398:AAEkaTkIJ-" + "zAliUJ8jbJ781w0xj0n3qetpo"
 ADMIN_ID = 9248149429
 CHANNEL_ID = "@insiderefootball"
-ADMIN_LIST = (
-    "▪️ Ega: @Ilkhomov_707\n"
-    "▪️ Ega: @akhtamovich11\n"
-    "▪️ Admin: @ilxomovabu"
-)
-# ==============================================
+BUY_BANNER_PHOTO = ""
+ADMIN_LIST = "▪️ Ega: @Ilkhomov_707\n▪️ Ega: @akhtamovich11\n▪️ Admin: @ilxomovabu"
 
-logging.basicConfig(level=logging.INFO)
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
-
-user_balances = {}
 ads_storage = {}
 
-class AdForm(StatesGroup):
-    ad_type = State()
-    photo = State()
-    price = State()
-    obmen = State()
-    security = State()
-    info = State()
-    contact = State()
+class SellForm(StatesGroup):
+    photo, price, obmen, security, info, contact = State(), State(), State(), State(), State(), State()
+
+class BuyForm(StatesGroup):
+    budget, requirements, contact = State(), State(), State()
 
 def main_menu():
-    return ReplyKeyboardMarkup(
-        keyboard=[
-            [KeyboardButton(text="➕ E'lon berish"), KeyboardButton(text="📁 E'lonlarim")],
-            [KeyboardButton(text="👨‍💻 Adminlar"), KeyboardButton(text="💰 Balans")],
-            [KeyboardButton(text="💰 E'lon narxlari")]
-        ],
-        resize_keyboard=True
-    )
+    return ReplyKeyboardMarkup(keyboard=[
+        [KeyboardButton(text="➕ E'lon berish"), KeyboardButton(text="📁 E'lonlarim")],
+        [KeyboardButton(text="👨‍💻 Adminlar"), KeyboardButton(text="💰 Balans")],
+        [KeyboardButton(text="💰 E'lon narxlari")]
+    ], resize_keyboard=True)
 
+def cancel_menu():
+    return ReplyKeyboardMarkup(keyboard=[[KeyboardButton(text="❌ Bekor qilish")]], resize_keyboard=True)
+
+@dp.message(F.text == "❌ Bekor qilish")
 @dp.message(CommandStart())
 async def cmd_start(message: types.Message, state: FSMContext):
     await state.clear()
-    uid = message.from_user.id
-    if uid not in user_balances:
-        user_balances[uid] = 5000
-    await message.answer(
-        f"Assalomu alaykum, {message.from_user.full_name}!\n"
-        f"⚽ <b>eFootball™ | Akkaunt Savdo Markazi</b> botiga xush kelibsiz!\n\n"
-        f"Quyidagi menyudan kerakli bo'limni tanlang:",
-        reply_markup=main_menu(),
-        parse_mode="HTML"
-    )
+    t = "❌ Bekor qilindi." if message.text == "❌ Bekor qilish" else "⚽ <b>eFootball™ Savdo Markazi</b>\n🎁 Hozircha e'lon berish <b>TEKIN</b>!"
+    await message.answer(t, reply_markup=main_menu(), parse_mode="HTML")
 
 @dp.message(F.text == "👨‍💻 Adminlar")
-async def show_admins(message: types.Message):
-    await message.answer(
-        f"♻️ <b>OLDI-SOTDI GARANT ADMINLAR:</b>\n\n{ADMIN_LIST}",
-        parse_mode="HTML"
-    )
+async def show_admins(m: types.Message, state: FSMContext):
+    await state.clear()
+    await m.answer(f"♻️ <b>GARANT ADMINLAR:</b>\n\n{ADMIN_LIST}", reply_markup=main_menu(), parse_mode="HTML")
 
 @dp.message(F.text == "💰 E'lon narxlari")
-async def show_prices(message: types.Message):
-    await message.answer(
-        "📊 <b>E'lon joylash narxlari:</b>\n\n"
-        "🔺 Sotish e'loni — <b>5 000 so'm</b>\n"
-        "🔻 Olish e'loni — <b>3 000 so'm</b>\n\n"
-        "💳 Hisobni to'ldirish uchun adminlarga murojaat qiling.",
-        parse_mode="HTML"
-    )
+async def show_prices(m: types.Message, state: FSMContext):
+    await state.clear()
+    await m.answer("📊 <b>Narxlar:</b>\n🔺 Sotish — 3 000 so'm\n🔻 Olish — 3 000 so'm\n\n🎁 <b>Hozircha aksiya: TEKIN (0 so'm)!</b>", reply_markup=main_menu(), parse_mode="HTML")
 
 @dp.message(F.text == "💰 Balans")
-async def show_balance(message: types.Message):
-    bal = user_balances.get(message.from_user.id, 0)
-    await message.answer(f"💳 Sizning balansingiz: <b>{bal} so'm</b>", parse_mode="HTML")
+async def show_bal(m: types.Message, state: FSMContext):
+    await state.clear()
+    await m.answer("💳 Balans: <b>0 so'm</b>\n🎁 Hozircha e'lon joylash bepul!", reply_markup=main_menu(), parse_mode="HTML")
 
 @dp.message(F.text == "📁 E'lonlarim")
-async def my_ads(message: types.Message):
-    uid = message.from_user.id
-    user_ads = [ad for ad in ads_storage.values() if ad["user_id"] == uid]
-    if not user_ads:
-        await message.answer("📭 Sizda hali joylangan e'lonlar yo'q.")
-        return
-    await message.answer(f"📁 Sizning jami e'lonlaringiz soni: <b>{len(user_ads)} ta</b>", parse_mode="HTML")
+async def my_ads(m: types.Message, state: FSMContext):
+    await state.clear()
+    c = len([a for a in ads_storage.values() if a["uid"] == m.from_user.id])
+    await m.answer(f"📁 E'lonlaringiz soni: <b>{c} ta</b>", reply_markup=main_menu(), parse_mode="HTML")
 
 @dp.message(F.text == "➕ E'lon berish")
-async def start_ad(message: types.Message, state: FSMContext):
-    kb = InlineKeyboardMarkup(inline_keyboard=[
-        [
-            InlineKeyboardButton(text="🔺 Sotish e'loni", callback_data="type_sotish"),
-            InlineKeyboardButton(text="🔻 Olish e'loni", callback_data="type_olish")
-        ]
-    ])
-    await message.answer(
-        "❓ <b>Qanday turdagi e'lon joylamoqchisiz?</b>\n\n"
-        "E'lon joylashni boshlash uchun pastdagi tugmalardan foydalaning:",
-        reply_markup=kb,
-        parse_mode="HTML"
-    )
-
-@dp.callback_query(F.data.startswith("type_"))
-async def choose_type(call: types.CallbackQuery, state: FSMContext):
-    ad_type = "#SOTILADI" if call.data == "type_sotish" else "#OLINADI"
-    await state.update_data(ad_type=ad_type)
-    await state.set_state(AdForm.photo)
-    await call.message.edit_text("📸 Akkaunt rasmini yuboring (1 dona rasm):")
-
-@dp.message(AdForm.photo, F.photo)
-async def get_photo(message: types.Message, state: FSMContext):
-    photo_id = message.photo[-1].file_id
-    await state.update_data(photo=photo_id)
-    await state.set_state(AdForm.price)
-    await message.answer("💵 Akkaunt narxini yozing (Masalan: 115 000 so'm):")
-
-@dp.message(AdForm.price)
-async def get_price(message: types.Message, state: FSMContext):
-    await state.update_data(price=message.text)
-    await state.set_state(AdForm.obmen)
-    await message.answer("♻️ Obmen ko'rish bormi? (Ha / Yo'q):")
-
-@dp.message(AdForm.obmen)
-async def get_obmen(message: types.Message, state: FSMContext):
-    await state.update_data(obmen=message.text)
-    await state.set_state(AdForm.security)
-    await message.answer("⚠️ Google & Game Center holati qanday? (Masalan: Toza):")
-
-@dp.message(AdForm.security)
-async def get_security(message: types.Message, state: FSMContext):
-    await state.update_data(security=message.text)
-    await state.set_state(AdForm.info)
-    await message.answer("📝 Qo'shimcha ma'lumot yozing (Masalan: Top toza akk, 5x epic, Limit 5ta):")
-
-@dp.message(AdForm.info)
-async def get_info(message: types.Message, state: FSMContext):
-    await state.update_data(info=message.text)
-    await state.set_state(AdForm.contact)
-    await message.answer("☎️ Murojaat uchun Telegram username yozing (Masalan: @Ilkhomov_707):")
-
-@dp.message(AdForm.contact)
-async def get_contact(message: types.Message, state: FSMContext):
-    await state.update_data(contact=message.text)
-    data = await state.get_data()
+async def start_ad(m: types.Message, state: FSMContext):
     await state.clear()
+    kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="🔺 Sotish e'loni", callback_data="t_sell"), InlineKeyboardButton(text="🔻 Olish e'loni", callback_data="t_buy")]])
+    await m.answer("❓ <b>Qanday turdagi e'lon joylamoqchisiz?</b>", reply_markup=kb, parse_mode="HTML")
 
-    ad_id = str(message.message_id)
-    caption = (
-        f"<b>{data['ad_type']}</b>\n\n"
-        f"💵 <b>Narx:</b> {data['price']}\n"
-        f"♻️ <b>Obmen ko'rish:</b> {data['obmen']}\n"
-        f"⚠️ <b>Google & Game Center:</b> {data['security']}\n"
-        f"☎️ <b>Murojaat:</b> {data['contact']}\n\n"
-        f"📋 <b>Qo'shilgan ma'lumot:</b>\n{data['info']}\n\n"
-        f"♻️ <b>OLDI-SOTDI GARANT ADMINLAR:</b>\n{ADMIN_LIST}\n\n"
-        f"🔻 <b>ELON BERISH UCHUN BOTIMIZ:</b>\n@efootball_uz_shop_bot"
-    )
+@dp.callback_query(F.data == "t_sell")
+async def s_start(c: types.CallbackQuery, state: FSMContext):
+    await state.set_state(SellForm.photo)
+    await c.message.delete()
+    await c.message.answer("📸 Akkaunt rasmini yuboring (1 dona):", reply_markup=cancel_menu())
 
-    ads_storage[ad_id] = {
-        "user_id": message.from_user.id,
-        "photo": data["photo"],
-        "caption": caption,
-        "channel_msg_id": None
-    }
+@dp.message(SellForm.photo, F.photo)
+async def s_photo(m: types.Message, state: FSMContext):
+    await state.update_data(photo=m.photo[-1].file_id)
+    await state.set_state(SellForm.price)
+    await m.answer("💵 Narxini yozing (Masalan: 115 000 so'm):", reply_markup=cancel_menu())
 
-    admin_kb = InlineKeyboardMarkup(inline_keyboard=[
-        [
-            InlineKeyboardButton(text="✅ Tasdiqlash", callback_data=f"approve_{ad_id}"),
-            InlineKeyboardButton(text="❌ Rad etish", callback_data=f"reject_{ad_id}")
-        ]
-    ])
-    await bot.send_photo(
-        chat_id=ADMIN_ID,
-        photo=data["photo"],
-        caption=f"🆕 <b>Yangi e'lon tekshiruvga keldi:</b>\n\n{caption}",
-        reply_markup=admin_kb,
-        parse_mode="HTML"
-    )
-    await message.answer("✅ E'loningiz adminga yuborildi! Tekshiruvdan o'tgach kanalga chiqadi.")
+@dp.message(SellForm.price)
+async def s_price(m: types.Message, state: FSMContext):
+    await state.update_data(price=m.text)
+    await state.set_state(SellForm.obmen)
+    await m.answer("♻️ Obmen ko'rish bormi? (Ha / Yo'q):", reply_markup=cancel_menu())
 
-@dp.callback_query(F.data.startswith("approve_"))
-async def approve_ad(call: types.CallbackQuery):
-    ad_id = call.data.split("_")[1]
-    ad = ads_storage.get(ad_id)
+@dp.message(SellForm.obmen)
+async def s_obmen(m: types.Message, state: FSMContext):
+    await state.update_data(obmen=m.text)
+    await state.set_state(SellForm.security)
+    await m.answer("⚠️ Google & Game Center holati? (Masalan: Toza):", reply_markup=cancel_menu())
+
+@dp.message(SellForm.security)
+async def s_sec(m: types.Message, state: FSMContext):
+    await state.update_data(security=m.text)
+    await state.set_state(SellForm.info)
+    await m.answer("📝 Qo'shimcha ma'lumot yozing:", reply_markup=cancel_menu())
+
+@dp.message(SellForm.info)
+async def s_info(m: types.Message, state: FSMContext):
+    await state.update_data(info=m.text)
+    await state.set_state(SellForm.contact)
+    await m.answer("☎️ Telegram username yozing (Masalan: @Ilkhomov_707):", reply_markup=cancel_menu())
+
+@dp.message(SellForm.contact)
+async def s_end(m: types.Message, state: FSMContext):
+    d = await state.get_data()
+    await state.clear()
+    aid = str(m.message_id)
+    txt = f"<b>#SOTILADI</b>\n\n💵 <b>Narx:</b> {d['price']}\n♻️ <b>Obmen:</b> {d['obmen']}\n⚠️ <b>Google/GC:</b> {d['security']}\n☎️ <b>Murojaat:</b> {m.text}\n\n📋 <b>Ma'lumot:</b>\n{d['info']}\n\n♻️ <b>GARANT ADMINLAR:</b>\n{ADMIN_LIST}\n\n🔻 <b>BOT:</b> @efootball_uz_shop_bot"
+    ads_storage[aid] = {"uid": m.from_user.id, "photo": d["photo"], "txt": txt, "is_p": True, "type": "sell", "mid": None}
+    kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="✅ Tasdiqlash", callback_data=f"ok_{aid}"), InlineKeyboardButton(text="❌ Rad etish", callback_data=f"no_{aid}")]])
+    await bot.send_photo(ADMIN_ID, d["photo"], caption=f"🆕 <b>SOTISH E'LONI:</b>\n\n{txt}", reply_markup=kb, parse_mode="HTML")
+    await m.answer("✅ E'loningiz adminga yuborildi!", reply_markup=main_menu())
+
+@dp.callback_query(F.data == "t_buy")
+async def b_start(c: types.CallbackQuery, state: FSMContext):
+    await state.set_state(BuyForm.budget)
+    await c.message.delete()
+    await c.message.answer("💵 Byudjetingiz qancha? (Masalan: 150 000 so'm):", reply_markup=cancel_menu())
+
+@dp.message(BuyForm.budget)
+async def b_bud(m: types.Message, state: FSMContext):
+    await state.update_data(budget=m.text)
+    await state.set_state(BuyForm.requirements)
+    await m.answer("📋 Qanday akkaunt kerak?", reply_markup=cancel_menu())
+
+@dp.message(BuyForm.requirements)
+async def b_req(m: types.Message, state: FSMContext):
+    await state.update_data(requirements=m.text)
+    await state.set_state(BuyForm.contact)
+    await m.answer("☎️ Telegram username yozing:", reply_markup=cancel_menu())
+
+@dp.message(BuyForm.contact)
+async def b_end(m: types.Message, state: FSMContext):
+    d = await state.get_data()
+    await state.clear()
+    aid = str(m.message_id)
+    txt = f"<b>#OLINADI</b>\n\n💵 <b>Byudjet:</b> {d['budget']}\n📋 <b>Talablar:</b>\n{d['requirements']}\n☎️ <b>Murojaat:</b> {m.text}\n\n♻️ <b>GARANT ADMINLAR:</b>\n{ADMIN_LIST}\n\n🔻 <b>BOT:</b> @efootball_uz_shop_bot"
+    bn = BUY_BANNER_PHOTO.strip()
+    has_p = len(bn) > 5
+    ads_storage[aid] = {"uid": m.from_user.id, "photo": bn if has_p else None, "txt": txt, "is_p": has_p, "type": "buy", "mid": None}
+    kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="✅ Tasdiqlash", callback_data=f"ok_{aid}"), InlineKeyboardButton(text="❌ Rad etish", callback_data=f"no_{aid}")]])
+    if has_p:
+        await bot.send_photo(ADMIN_ID, bn, caption=f"🆕 <b>OLISH E'LONI:</b>\n\n{txt}", reply_markup=kb, parse_mode="HTML")
+    else:
+        await bot.send_message(ADMIN_ID, f"🆕 <b>OLISH E'LONI:</b>\n\n{txt}", reply_markup=kb, parse_mode="HTML")
+    await m.answer("✅ Olish e'loningiz adminga yuborildi!", reply_markup=main_menu())
+
+@dp.message(F.photo)
+async def get_fid(m: types.Message):
+    if m.from_user.id == ADMIN_ID:
+        await m.answer(f"🖼 <b>Rasm kodi:</b>\n\n<code>{m.photo[-1].file_id}</code>", parse_mode="HTML")
+
+@dp.callback_query(F.data.startswith("ok_"))
+async def app_ad(c: types.CallbackQuery):
+    aid = c.data.split("_")[1]
+    ad = ads_storage.get(aid)
     if not ad:
-        await call.answer("E'lon topilmadi!", show_alert=True)
-        return
+        return await c.answer("Topilmadi!", show_alert=True)
+    if ad["is_p"]:
+        m = await bot.send_photo(CHANNEL_ID, ad["photo"], caption=ad["txt"], parse_mode="HTML")
+        await c.message.edit_caption(caption="✅ <b>Kanalga joylandi!</b>", parse_mode="HTML")
+    else:
+        m = await bot.send_message(CHANNEL_ID, ad["txt"], parse_mode="HTML")
+        await c.message.edit_text(text="✅ <b>Kanalga joylandi!</b>", parse_mode="HTML")
+    ad["mid"] = m.message_id
+    b_txt = "🔴 Sotildi (#SOTILDI)" if ad["type"] == "sell" else "🟢 Olindi (#OLINDI)"
+    kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=b_txt, callback_data=f"dn_{aid}")]])
+    await bot.send_message(ad["uid"], "🎉 E'loningiz kanalga chiqdi! Ish bitgach bosing:", reply_markup=kb)
 
-    sent_msg = await bot.send_photo(
-        chat_id=CHANNEL_ID,
-        photo=ad["photo"],
-        caption=ad["caption"],
-        parse_mode="HTML"
-    )
-    ad["channel_msg_id"] = sent_msg.message_id
-
-    await call.message.edit_caption(caption="✅ <b>E'lon kanalga joylandi!</b>", parse_mode="HTML")
-
-    sold_kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="🔴 Akkaunt sotildi (#SOTILDI)", callback_data=f"sold_{ad_id}")]
-    ])
-    await bot.send_message(
-        chat_id=ad["user_id"],
-        text="🎉 E'loningiz @insiderefootball kanaliga chiqarildi! Akkaunt sotilgach quyidagi tugmani bosing:",
-        reply_markup=sold_kb
-    )
-
-@dp.callback_query(F.data.startswith("reject_"))
-async def reject_ad(call: types.CallbackQuery):
-    ad_id = call.data.split("_")[1]
-    ad = ads_storage.get(ad_id)
-    await call.message.edit_caption(caption="❌ <b>E'lon rad etildi.</b>", parse_mode="HTML")
+@dp.callback_query(F.data.startswith("no_"))
+async def rej_ad(c: types.CallbackQuery):
+    aid = c.data.split("_")[1]
+    ad = ads_storage.get(aid)
+    if c.message.photo:
+        await c.message.edit_caption(caption="❌ <b>Rad etildi.</b>", parse_mode="HTML")
+    else:
+        await c.message.edit_text(text="❌ <b>Rad etildi.</b>", parse_mode="HTML")
     if ad:
-        await bot.send_message(ad["user_id"], "❌ Uzr, e'loningiz admin tomonidan rad etildi.")
+        await bot.send_message(ad["uid"], "❌ E'loningiz rad etildi.")
 
-@dp.callback_query(F.data.startswith("sold_"))
-async def mark_sold(call: types.CallbackQuery):
-    ad_id = call.data.split("_")[1]
-    ad = ads_storage.get(ad_id)
-    if not ad or not ad["channel_msg_id"]:
-        await call.answer("Xatolik yuz berdi!", show_alert=True)
-        return
+@dp.callback_query(F.data.startswith("dn_"))
+async def done_ad(c: types.CallbackQuery):
+    aid = c.data.split("_")[1]
+    ad = ads_storage.get(aid)
+    if not ad or not ad["mid"]:
+        return await c.answer("Xato!", show_alert=True)
+    nt = ad["txt"].replace("#SOTILADI", "#SOTILDI ✅") if ad["type"] == "sell" else ad["txt"].replace("#OLINADI", "#OLINDI ✅")
+    if ad["is_p"]:
+        await bot.edit_message_caption(chat_id=CHANNEL_ID, message_id=ad["mid"], caption=nt, parse_mode="HTML")
+    else:
+        await bot.edit_message_text(chat_id=CHANNEL_ID, message_id=ad["mid"], text=nt, parse_mode="HTML")
+    await c.message.edit_text("✅ Kanalda yopildi!", parse_mode="HTML")
 
-    new_caption = ad["caption"].replace("#SOTILADI", "#SOTILDI ✅")
-    await bot.edit_message_caption(
-        chat_id=CHANNEL_ID,
-        message_id=ad["channel_msg_id"],
-        caption=new_caption,
-        parse_mode="HTML"
-    )
-    await call.message.edit_text("✅ E'loningiz kanalda <b>#SOTILDI</b> holatiga o'zgartirildi!", parse_mode="HTML")
-
-async def handle_web(request):
-    return web.Response(text="Bot ishlayapti!")
+async def web_h(r):
+    return web.Response(text="OK")
 
 async def main():
-    app = web.Application()
-    app.router.add_get("/", handle_web)
-    runner = web.AppRunner(app)
-    await runner.setup()
-    port = int(os.environ.get("PORT", 8080))
-    site = web.TCPSite(runner, "0.0.0.0", port)
-    await site.start()
-
-    await bot.delete_webhook(drop_pending_updates=True)
-    await dp.start_polling(bot)
-
-if __name__ == "__main__":
-    asyncio.run(main())
