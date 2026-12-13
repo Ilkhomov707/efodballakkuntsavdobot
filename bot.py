@@ -9,7 +9,7 @@ from aiogram.types import ReplyKeyboardMarkup, KeyboardButton, InlineKeyboardMar
 BOT_TOKEN = "9039265398:AAEkaTkIJ-" + "zAliUJ8jbJ781w0xj0n3qetpo"
 ADMIN_ID = 9248149429
 CHANNEL_ID = "@insiderefootball"
-BUY_BANNER_PHOTO = ""
+BUY_BANNER_PHOTO = "AgACAgIAAxkBAAOyax6VsxKIZpzm6CB4qbXu8UrsuhUAAj4maxvbrPlIsX19mSPY-dkBAAMCAAN5AAM9BA"
 ADMIN_LIST = "▪️ Ega: @Ilkhomov_707\n▪️ Ega: @akhtamovich11\n▪️ Admin: @ilxomovabu"
 
 bot = Bot(token=BOT_TOKEN)
