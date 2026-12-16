@@ -11,7 +11,8 @@ BOT_TOKEN = "9039265398:AAEkaTkIJ-" + "zAliUJ8jbJ781w0xj0n3qetpo"
 ADMIN_ID = 9248149429
 CHANNEL_ID = "@insiderefootball"
 BUY_BANNER_PHOTO = "AgACAgIAAxkBAAOyax6VsxKIZpzm6CB4qbXu8UrsuhUAAj4maxvbrPlIsX19mSPY-dkBAAMCAAN5AAM9BA"
-ADMIN_LIST = "@Ilkhomov_707\n@akhtamovich11\n@ilxomovabu"
+ADMIN_LIST = "@Ilkhomov_707\n@akhtamovich11"
+
 
 DAILY_LIMIT = 4
 DELAY_SECONDS = 0
