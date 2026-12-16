@@ -14,7 +14,7 @@ BUY_BANNER_PHOTO = "AgACAgIAAxkBAAOyax6VsxKIZpzm6CB4qbXu8UrsuhUAAj4maxvbrPlIsX19
 ADMIN_LIST = "@Ilkhomov_707\n@akhtamovich11\n@ilxomovabu"
 
 DAILY_LIMIT = 4
-DELAY_SECONDS = 0  # Hozir 0 soniya (darhol). Keyin tugma orqali 120 soniyaga o'tadi.
+DELAY_SECONDS = 0
 
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
@@ -204,3 +204,6 @@ async def mya(m: types.Message, state: FSMContext):
         if a["ip"]:
             await m.answer_photo(a["p"], caption=cap + st_t, reply_markup=kb, parse_mode="HTML")
         else:
+            await m.answer(cap + st_t, reply_markup=kb, parse_mode="HTML")
+
+@dp.message(F.text == "➕ E'lon berish")
