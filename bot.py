@@ -1,4 +1,4 @@
-
+import os, asyncio
 from datetime import datetime, timedelta, timezone
 from aiohttp import web
 from aiogram import Bot, Dispatcher, types, F
@@ -12,7 +12,6 @@ ADMIN_ID = 9248149429
 CHANNEL_ID = "@insiderefootball"
 BUY_BANNER_PHOTO = "AgACAgIAAxkBAAOyax6VsxKIZpzm6CB4qbXu8UrsuhUAAj4maxvbrPlIsX19mSPY-dkBAAMCAAN5AAM9BA"
 ADMIN_LIST = "@Ilkhomov_707\n@akhtamovich11"
-
 
 DAILY_LIMIT = 4
 DELAY_SECONDS = 0
@@ -158,7 +157,6 @@ async def set_mode(c: types.CallbackQuery):
     cur = "⚡ Darhol (0 soniya)" if DELAY_SECONDS == 0 else "⏳ 2 daqiqa kutish (120 soniya)"
     await c.message.edit_text(f"✅ <b>Saqlandi!</b> Yangi holat: <b>{cur}</b>", parse_mode="HTML")
     await c.answer()
-
 @dp.message(F.text == "📢 Kanalga post yuborish")
 async def pc1(m: types.Message, state: FSMContext):
     if m.from_user.id != ADMIN_ID:
@@ -190,6 +188,7 @@ async def bal(m: types.Message, state: FSMContext):
     _, rem = check_limit(m.from_user.id)
     lt = "Cheksiz" if m.from_user.id == ADMIN_ID else f"{rem} / {DAILY_LIMIT} ta qoldi"
     await m.answer(f"💳 Balans: <b>0 so'm</b>\n📊 Bugungi limit: <b>{lt}</b>", reply_markup=menu(m.from_user.id), parse_mode="HTML")
+
 @dp.message(F.text == "📁 E'lonlarim")
 async def mya(m: types.Message, state: FSMContext):
     await state.clear()
@@ -271,7 +270,6 @@ async def s6(m: types.Message, state: FSMContext):
     mt = "✅ <b>E'lon qabul qilindi!</b>\n⏳ <b>2 daqiqadan</b> so'ng kanalga joylanadi." if delay > 0 else "✅ <b>E'lon kanalga joylanmoqda...</b>"
     await m.answer(mt, reply_markup=menu(m.from_user.id), parse_mode="HTML")
     asyncio.create_task(publish_ad(i, delay))
-
 @dp.callback_query(F.data == "tb")
 async def b1(c: types.CallbackQuery, state: FSMContext):
     await state.set_state(Buy.bg)
@@ -332,7 +330,6 @@ async def dr1(c: types.CallbackQuery, state: FSMContext):
     await c.answer()
 
 @dp.message(Drop.pr)
-     
 async def dr2(m: types.Message, state: FSMContext):
     d = await state.get_data()
     i = d["aid"]
@@ -361,3 +358,34 @@ async def dr2(m: types.Message, state: FSMContext):
         await bot.send_message(chat_id=CHANNEL_ID, text=f"<b>#FAST</b> {new}", reply_to_message_id=a["m"], parse_mode="HTML")
         await m.answer("✅ <b>Narx tushirildi va kanalda #FAST e'lon berildi!</b>", reply_markup=menu(m.from_user.id), parse_mode="HTML")
         await m.answer(cap, reply_markup=ad_kb(i, a), parse_mode="HTML")
+
+@dp.callback_query(F.data.startswith("dn_"))
+async def dn(c: types.CallbackQuery):
+    i = c.data[3:]
+    a = ads.get(i)
+    if not a or not a["m"]:
+        return await c.answer("Xato!", show_alert=True)
+    a["sold"] = True
+    nt = cap_text(a)
+    if a["ip"]:
+        await bot.edit_message_caption(chat_id=CHANNEL_ID, message_id=a["m"], caption=nt, parse_mode="HTML")
+        await c.message.edit_caption(caption=nt, reply_markup=None, parse_mode="HTML")
+    else:
+        await bot.edit_message_text(chat_id=CHANNEL_ID, message_id=a["m"], text=nt, parse_mode="HTML")
+        await c.message.edit_text(text=nt, reply_markup=None, parse_mode="HTML")
+    await c.answer("✅ Yopildi!", show_alert=True)
+
+async def wh(r):
+    return web.Response(text="OK")
+
+async def main():
+    app = web.Application()
+    app.router.add_get("/", wh)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    await web.TCPSite(runner, "0.0.0.0", int(os.environ.get("PORT", 8080))).start()
+    await bot.delete_webhook(drop_pending_updates=True)
+    await dp.start_polling(bot)
+
+if __name__ == "__main__":
+    asyncio.run(main())
