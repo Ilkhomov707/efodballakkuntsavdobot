@@ -367,11 +367,14 @@ async def dn(c: types.CallbackQuery):
         return await c.answer("Xato!", show_alert=True)
     a["sold"] = True
     nt = cap_text(a)
+    rep_t = "<b>#SOTILDI ✅</b>" if a["tp"] == "s" else "<b>#OLINDI ✅</b>"
     if a["ip"]:
         await bot.edit_message_caption(chat_id=CHANNEL_ID, message_id=a["m"], caption=nt, parse_mode="HTML")
+        await bot.send_message(chat_id=CHANNEL_ID, text=rep_t, reply_to_message_id=a["m"], parse_mode="HTML")
         await c.message.edit_caption(caption=nt, reply_markup=None, parse_mode="HTML")
     else:
         await bot.edit_message_text(chat_id=CHANNEL_ID, message_id=a["m"], text=nt, parse_mode="HTML")
+        await bot.send_message(chat_id=CHANNEL_ID, text=rep_t, reply_to_message_id=a["m"], parse_mode="HTML")
         await c.message.edit_text(text=nt, reply_markup=None, parse_mode="HTML")
     await c.answer("✅ Yopildi!", show_alert=True)
 
