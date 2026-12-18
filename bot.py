@@ -332,12 +332,7 @@ async def dr1(c: types.CallbackQuery, state: FSMContext):
     await c.answer()
 
 @dp.message(Drop.pr)
-async def dr2(m: types.Message, state: FSMContext):
-    d = await state.get_data()
-    i = d["aid"]
-    a = ads.get(i)
-    if not a:
-        @dp.message(Drop.pr)
+     
 async def dr2(m: types.Message, state: FSMContext):
     d = await state.get_data()
     i = d["aid"]
