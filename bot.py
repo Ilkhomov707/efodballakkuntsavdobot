@@ -337,6 +337,12 @@ async def dr2(m: types.Message, state: FSMContext):
     i = d["aid"]
     a = ads.get(i)
     if not a:
+        @dp.message(Drop.pr)
+async def dr2(m: types.Message, state: FSMContext):
+    d = await state.get_data()
+    i = d["aid"]
+    a = ads.get(i)
+    if not a:
         await state.clear()
         return await m.answer("❌ Topilmadi.", reply_markup=menu(m.from_user.id))
     num = (m.text or "").replace(" ", "").replace(".", "").replace(",", "")
@@ -347,47 +353,16 @@ async def dr2(m: types.Message, state: FSMContext):
         return await m.answer("❌ Yangi narx hozirgisidan pastroq bo'lishi kerak!")
     old = f"{a['rp']:,}".replace(",", " ") if a["rp"] > 0 else a["pr"]
     new = f"{nv:,}".replace(",", " ") + " so'm"
-    a["pr"] = f"<s>{old}</s> ➡️ <b>{new}</b>"
-    a["rp"] = nv
-    a["dr"] -= 1
+    a["pr"], a["rp"], a["dr"] = f"<s>{old}</s> ➡️ <b>{new}</b>", nv, a["dr"] - 1
     await state.clear()
     cap = cap_text(a)
     if a["ip"]:
         await bot.edit_message_caption(chat_id=CHANNEL_ID, message_id=a["m"], caption=cap, parse_mode="HTML")
-        await m.answer("✅ <b>Narx tushirildi!</b>", reply_markup=menu(m.from_user.id), parse_mode="HTML")
+        await bot.send_message(chat_id=CHANNEL_ID, text=f"<b>#FAST</b> {new}", reply_to_message_id=a["m"], parse_mode="HTML")
+        await m.answer("✅ <b>Narx tushirildi va kanalda #FAST e'lon berildi!</b>", reply_markup=menu(m.from_user.id), parse_mode="HTML")
         await m.answer_photo(a["p"], caption=cap, reply_markup=ad_kb(i, a), parse_mode="HTML")
     else:
         await bot.edit_message_text(chat_id=CHANNEL_ID, message_id=a["m"], text=cap, parse_mode="HTML")
-        await m.answer("✅ <b>Narx tushirildi!</b>", reply_markup=menu(m.from_user.id), parse_mode="HTML")
+        await bot.send_message(chat_id=CHANNEL_ID, text=f"<b>#FAST</b> {new}", reply_to_message_id=a["m"], parse_mode="HTML")
+        await m.answer("✅ <b>Narx tushirildi va kanalda #FAST e'lon berildi!</b>", reply_markup=menu(m.from_user.id), parse_mode="HTML")
         await m.answer(cap, reply_markup=ad_kb(i, a), parse_mode="HTML")
-
-@dp.callback_query(F.data.startswith("dn_"))
-async def dn(c: types.CallbackQuery):
-    i = c.data[3:]
-    a = ads.get(i)
-    if not a or not a["m"]:
-        return await c.answer("Xato!", show_alert=True)
-    a["sold"] = True
-    nt = cap_text(a)
-    if a["ip"]:
-        await bot.edit_message_caption(chat_id=CHANNEL_ID, message_id=a["m"], caption=nt, parse_mode="HTML")
-        await c.message.edit_caption(caption=nt, reply_markup=None, parse_mode="HTML")
-    else:
-        await bot.edit_message_text(chat_id=CHANNEL_ID, message_id=a["m"], text=nt, parse_mode="HTML")
-        await c.message.edit_text(text=nt, reply_markup=None, parse_mode="HTML")
-    await c.answer("✅ Yopildi!", show_alert=True)
-
-async def wh(r):
-    return web.Response(text="OK")
-
-async def main():
-    app = web.Application()
-    app.router.add_get("/", wh)
-    runner = web.AppRunner(app)
-    await runner.setup()
-    await web.TCPSite(runner, "0.0.0.0", int(os.environ.get("PORT", 8080))).start()
-    await bot.delete_webhook(drop_pending_updates=True)
-    await dp.start_polling(bot)
-if __name__ == "__main__":
-        asyncio.run(main())
-
