@@ -1,17 +1,19 @@
-import os, asyncio
+import os, asyncio, html, base64
 from datetime import datetime, timedelta, timezone
 from aiohttp import web
 from aiogram import Bot, Dispatcher, types, F
 from aiogram.filters import CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
-from aiogram.types import ReplyKeyboardMarkup, KeyboardButton, InlineKeyboardMarkup, InlineKeyboardButton
+from aiogram.types import ReplyKeyboardMarkup, KeyboardButton, InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
 
 BOT_TOKEN = "9039265398:AAEkaTkIJ-" + "zAliUJ8jbJ781w0xj0n3qetpo"
 ADMIN_ID = 9248149429
 CHANNEL_ID = "@insiderefootball"
 BUY_BANNER_PHOTO = "AgACAgIAAxkBAAOyax6VsxKIZpzm6CB4qbXu8UrsuhUAAj4maxvbrPlIsX19mSPY-dkBAAMCAAN5AAM9BA"
 ADMIN_LIST = "@Ilkhomov_707\n@akhtamovich11"
+WEBAPP_URL = "https://onrender.com"
+
 
 DAILY_LIMIT = 4
 DELAY_SECONDS = 0
@@ -21,6 +23,32 @@ dp = Dispatcher()
 ads = dict()
 user_limits = dict()
 UZ_TZ = timezone(timedelta(hours=5))
+
+PAGE_TPL = base64.b64decode(
+    "PCFET0NUWVBFIGh0bWw+PGh0bWwgbGFuZz0idXoiPjxoZWFkPjxtZXRhIGNoYXJzZXQ9IlVURi04Ij48bWV0YSBuYW1lPSJ2aWV3cG9ydCIgY29udGVudD0id2lkdGg9ZGV2aWNlLXdpZHRoLCBpbml0aWFsLXNjYWxlPTEuMCI+PHRpdGxlPmVGb290YmFsbCBLYXRhbG9nPC90aXRsZT48c3R5bGU+"
+    "Ym9keXtmb250LWZhbWlseTotYXBwbGUtc3lzdGVtLEJsaW5rTWFjU3lzdGVtRm9udCxzYW5zLXNlcmlmO2JhY2tncm91bmQ6IzBmMTcyYTtjb2xvcjojZjhmYWZjO21hcmdpbjowO3BhZGRpbmc6MTJweH0="
+    "aDJ7dGV4dC1hbGlnbjpjZW50ZXI7bWFyZ2luOjZweCAwIDEwcHg7Zm9udC1zaXplOjE5cHg7Y29sb3I6IzM4YmRmOH0="
+    "LnNib3h7ZGlzcGxheTpmbGV4O2dhcDo2cHg7bWFyZ2luLWJvdHRvbToxMHB4fQ=="
+    "LnNib3ggaW5wdXR7ZmxleDoxO3BhZGRpbmc6MTBweCAxMnB4O2JvcmRlci1yYWRpdXM6MTBweDtib3JkZXI6MXB4IHNvbGlkICMzMzQxNTU7YmFja2dyb3VuZDojMWUyOTNiO2NvbG9yOiNmZmY7Zm9udC1zaXplOjE0cHg7b3V0bGluZTpub25lfQ=="
+    "LnNib3ggYnV0dG9ue3BhZGRpbmc6MTBweCAxNHB4O2JvcmRlci1yYWRpdXM6MTBweDtib3JkZXI6bm9uZTtiYWNrZ3JvdW5kOiMwMjg0Yzc7Y29sb3I6I2ZmZjtmb250LXdlaWdodDpib2xkfQ=="
+    "LmZpbHRlcnN7ZGlzcGxheTpmbGV4O2dhcDo2cHg7b3ZlcmZsb3cteDphdXRvO3BhZGRpbmctYm90dG9tOjEwcHg7bWFyZ2luLWJvdHRvbToxMHB4fQ=="
+    "LmZidG57YmFja2dyb3VuZDojMWUyOTNiO2NvbG9yOiNjYmQ1ZTE7cGFkZGluZzo3cHggMTJweDtib3JkZXItcmFkaXVzOjIwcHg7dGV4dC1kZWNvcmF0aW9uOm5vbmU7Zm9udC1zaXplOjEzcHg7d2hpdGUtc3BhY2U6bm93cmFwO2JvcmRlcjoxcHggc29saWQgIzMzNDE1NX0="
+    "LmZidG4uYWN0aXZle2JhY2tncm91bmQ6IzAyODRjNztjb2xvcjojZmZmO2JvcmRlci1jb2xvcjojMzhiZGY4O2ZvbnQtd2VpZ2h0OmJvbGR9"
+    "LmNhcmR7YmFja2dyb3VuZDojMWUyOTNiO2JvcmRlci1yYWRpdXM6MTRweDtvdmVyZmxvdzpoaWRkZW47bWFyZ2luLWJvdHRvbToxNHB4O2JvcmRlcjoxcHggc29saWQgIzMzNDE1NX0="
+    "LmNhcmQgaW1ne3dpZHRoOjEwMCU7bWF4LWhlaWdodDoyNDBweDtvYmplY3QtZml0OmNvdmVyO2Rpc3BsYXk6YmxvY2t9"
+    "LmJvZHl7cGFkZGluZzoxMnB4fQ=="
+    "LnByaWNle2ZvbnQtc2l6ZToxOHB4O2ZvbnQtd2VpZ2h0OmJvbGQ7Y29sb3I6IzRhZGU4MDttYXJnaW4tYm90dG9tOjZweH0="
+    "Lm1ldGF7Zm9udC1zaXplOjEzcHg7Y29sb3I6Izk0YTNiODttYXJnaW4tYm90dG9tOjhweH0="
+    "LmRlc2N7Zm9udC1zaXplOjE0cHg7bGluZS1oZWlnaHQ6MS40O2NvbG9yOiNlMmU4ZjA7bWFyZ2luLWJvdHRvbToxMnB4O3doaXRlLXNwYWNlOnByZS1saW5lfQ=="
+    "LmJ0bntkaXNwbGF5OmJsb2NrO3RleHQtYWxpZ246Y2VudGVyO2JhY2tncm91bmQ6IzAyODRjNztjb2xvcjp3aGl0ZTt0ZXh0LWRlY29yYXRpb246bm9uZTtwYWRkaW5nOjEwcHg7Ym9yZGVyLXJhZGl1czoxMHB4O2ZvbnQtd2VpZ2h0OmJvbGR9"
+    "LmdhcmFudHtiYWNrZ3JvdW5kOiMxZTI5M2I7cGFkZGluZzoxMnB4O2JvcmRlci1yYWRpdXM6MTJweDttYXJnaW4tdG9wOjE2cHg7Ym9yZGVyOjFweCBzb2xpZCAjZjVlMDViO2ZvbnQtc2l6ZToxM3B4O3RleHQtYWxpZ246Y2VudGVyfQ=="
+    "LmdhcmFudCBhe2NvbG9yOiNmYmJmMjQ7dGV4dC1kZWNvcmF0aW9uOm5vbmU7Zm9udC13ZWlnaHQ6Ym9sZH0="
+    "LmVtcHR5e3RleHQtYWxpZ246Y2VudGVyO3BhZGRpbmc6NDBweCAxMHB4O2NvbG9yOiM5NGEzYjh9"
+    "PC9zdHlsZT48L2hlYWQ+PGJvZHk+PGgyPuKavSBTb3R1dmRhZ2kgQWtrYXVudGxhciAoQ09VTlRfVkFMIHRhKTwvaDI+"
+    "PGZvcm0gY2xhc3M9InNib3giIG1ldGhvZD0iZ2V0IiBhY3Rpb249Ii9zaG9wIj48aW5wdXQgdHlwZT0iaGlkZGVuIiBuYW1lPSJmIiB2YWx1ZT0iRlZBTF9WQUwiPjxpbnB1dCB0eXBlPSJ0ZXh0IiBuYW1lPSJxIiB2YWx1ZT0iUVZBTF9WQUwiIHBsYWNlaG9sZGVyPSJPJ3lpbmNoaSB5b2tpIG1hJ2x1bW90IHlvemluZy4uLiI+PGJ1dHRvbiB0eXBlPSJzdWJtaXQiPlFpZGlyaXNoPC9idXR0b24+PC9mb3JtPg=="
+    "PGRpdiBjbGFzcz0iZmlsdGVycyI+RklMVEVSX1ZBTDwvZGl2PkNBUkRTX1ZBTA=="
+    "PGRpdiBjbGFzcz0iZ2FyYW50Ij7imqDvuI8gPGI+U2F2ZG9uaSBmYXFhdCBHYXJhbnQgQWRtaW5sYXIgYmlsYW4gcWlsaW5nOjwvYj48YnI+PGJyPjxhIGhyZWY9Imh0dHBzOi8vdC5tZS9JbGtob21vdl83MDciPkBJbGtob21vdl83MDc8L2E+ICAmbmJzcDt8Jm5ic3A7IDxhIGhyZWY9Imh0dHBzOi8vdC5tZS9ha2h0YW1vdmljaDExIj5AYWtodGFtb3ZpY2gxMTwvYT48L2Rpdj48L2JvZHk+PC9odG1sPg=="
+).decode("utf-8")
 
 def today_str():
     return datetime.now(UZ_TZ).strftime("%Y-%m-%d")
@@ -66,30 +94,34 @@ class PostChan(StatesGroup):
     msg = State()
 
 def kb_m(rows):
-    return ReplyKeyboardMarkup(keyboard=[[KeyboardButton(text=t) for t in r] for r in rows], resize_keyboard=True)
+    return ReplyKeyboardMarkup(keyboard=rows, resize_keyboard=True)
 
 def menu(uid=0):
-    rows = [["➕ E'lon berish", "📁 E'lonlarim"], ["👨‍💻 Adminlar", "💰 Balans"], ["💰 E'lon narxlari"]]
+    rows = [
+        [KeyboardButton(text="🔍 Akkaunt qidirish", web_app=WebAppInfo(url=f"{WEBAPP_URL}/shop"))],
+        [KeyboardButton(text="➕ E'lon berish"), KeyboardButton(text="📁 E'lonlarim")],
+        [KeyboardButton(text="👨‍💻 Adminlar"), KeyboardButton(text="💰 Balans")],
+        [KeyboardButton(text="💰 E'lon narxlari")]
+    ]
     if uid == ADMIN_ID:
-        rows.append(["📢 Kanalga post yuborish", "⚙️ Avto-rejim"])
+        rows.append([KeyboardButton(text="📢 Kanalga post yuborish"), KeyboardButton(text="⚙️ Avto-rejim")])
     return kb_m(rows)
 
 def c_menu():
-    return kb_m([["❌ Bekor qilish"]])
+    return kb_m([[KeyboardButton(text="❌ Bekor qilish")]])
 
 def pr_menu():
-    return kb_m([["🔄 Faqat obmen"], ["❌ Bekor qilish"]])
+    return kb_m([[KeyboardButton(text="🔄 Faqat obmen")], [KeyboardButton(text="❌ Bekor qilish")]])
 
 def ob_menu():
-    return kb_m([["✅ Bor", "❌ Yo'q"], ["❌ Bekor qilish"]])
+    return kb_m([[KeyboardButton(text="✅ Bor"), KeyboardButton(text="❌ Yo'q")], [KeyboardButton(text="❌ Bekor qilish")]])
 
 def gc_menu():
-    return kb_m([["🟢 Toza", "🔗 Ulangan"], ["❌ Bekor qilish"]])
+    return kb_m([[KeyboardButton(text="🟢 Toza"), KeyboardButton(text="🔗 Ulangan")], [KeyboardButton(text="❌ Bekor qilish")]])
 
 def buy_gc_menu():
-    return kb_m([["Faqat toza"], ["Farqi yo'q"], ["❌ Bekor qilish"]])
-
-def cap_text(a):
+    return kb_m([[KeyboardButton(text="Faqat toza")], [KeyboardButton(text="Farqi yo'q")], [KeyboardButton(text="❌ Bekor qilish")]])
+    def cap_text(a):
     ft = f"\n\n<blockquote>Savdoni garant adminlar bilan qiling !</blockquote>\n\n<blockquote>Oldi sotdi Garant Adminlar:\n{ADMIN_LIST}</blockquote>\n\n<blockquote>E'lon berish uchun @efootball_uz_shop_bot</blockquote>"
     if a["tp"] == "s":
         if a["sold"]:
@@ -157,6 +189,7 @@ async def set_mode(c: types.CallbackQuery):
     cur = "⚡ Darhol (0 soniya)" if DELAY_SECONDS == 0 else "⏳ 2 daqiqa kutish (120 soniya)"
     await c.message.edit_text(f"✅ <b>Saqlandi!</b> Yangi holat: <b>{cur}</b>", parse_mode="HTML")
     await c.answer()
+
 @dp.message(F.text == "📢 Kanalga post yuborish")
 async def pc1(m: types.Message, state: FSMContext):
     if m.from_user.id != ADMIN_ID:
@@ -204,7 +237,6 @@ async def mya(m: types.Message, state: FSMContext):
             await m.answer_photo(a["p"], caption=cap + st_t, reply_markup=kb, parse_mode="HTML")
         else:
             await m.answer(cap + st_t, reply_markup=kb, parse_mode="HTML")
-
 @dp.message(F.text == "➕ E'lon berish")
 async def add(m: types.Message, state: FSMContext):
     await state.clear()
@@ -251,7 +283,7 @@ async def s4(m: types.Message, state: FSMContext):
 async def s5(m: types.Message, state: FSMContext):
     await state.update_data(sc=(m.text or "").replace("🟢 ", "").replace("🔗 ", ""))
     await state.set_state(Sell.inf)
-    await m.answer("📝 <b>5. Qo'shimcha ma'lumot yozing:</b>", reply_markup=c_menu(), parse_mode="HTML")
+    await m.answer("📝 <b>5. Qo'shimcha ma'lumot yozing</b> (masalan: Messi, Neymar, 3150 kuch):", reply_markup=c_menu(), parse_mode="HTML")
 
 @dp.message(Sell.inf)
 async def s6(m: types.Message, state: FSMContext):
@@ -270,6 +302,7 @@ async def s6(m: types.Message, state: FSMContext):
     mt = "✅ <b>E'lon qabul qilindi!</b>\n⏳ <b>2 daqiqadan</b> so'ng kanalga joylanadi." if delay > 0 else "✅ <b>E'lon kanalga joylanmoqda...</b>"
     await m.answer(mt, reply_markup=menu(m.from_user.id), parse_mode="HTML")
     asyncio.create_task(publish_ad(i, delay))
+
 @dp.callback_query(F.data == "tb")
 async def b1(c: types.CallbackQuery, state: FSMContext):
     await state.set_state(Buy.bg)
@@ -312,7 +345,6 @@ async def b3(m: types.Message, state: FSMContext):
     mt = "✅ <b>E'lon qabul qilindi!</b>\n⏳ <b>2 daqiqadan</b> so'ng kanalga joylanadi." if delay > 0 else "✅ <b>E'lon kanalga joylanmoqda...</b>"
     await m.answer(mt, reply_markup=menu(m.from_user.id), parse_mode="HTML")
     asyncio.create_task(publish_ad(i, delay))
-
 @dp.message(F.photo)
 async def fid(m: types.Message):
     if m.from_user.id == ADMIN_ID:
@@ -378,12 +410,55 @@ async def dn(c: types.CallbackQuery):
         await c.message.edit_text(text=nt, reply_markup=None, parse_mode="HTML")
     await c.answer("✅ Yopildi!", show_alert=True)
 
+async def img_proxy(r):
+    fid = r.match_info.get("fid")
+    try:
+        f = await bot.get_file(fid)
+        data = await bot.download_file(f.file_path)
+        return web.Response(body=data.read(), content_type="image/jpeg")
+    except Exception:
+        return web.Response(status=404)
+
+async def shop_page(r):
+    f_val = r.query.get("f", "all")
+    q_val = (r.query.get("q") or "").strip().lower()
+    cards = ""
+    count = 0
+    for i, a in reversed(list(ads.items())):
+        if a["tp"] != "s" or a["sold"] or not a["m"]:
+            continue
+        rp = a.get("rp", 0)
+        if f_val == "50" and (rp == 0 or rp > 50000):
+            continue
+        elif f_val == "150" and (rp <= 50000 or rp > 150000):
+            continue
+        elif f_val == "300" and (rp <= 150000 or rp > 300000):
+            continue
+        elif f_val == "300p" and rp <= 300000:
+            continue
+        elif f_val == "obmen" and rp != 0:
+            continue
+        if q_val and q_val not in (a.get("inf") or "").lower() and q_val not in (a.get("sc") or "").lower():
+            continue
+        count += 1
+        uname = a["ct"].replace("@", "")
+        price_display = "🔄 Faqat obmen" if rp == 0 else f"{rp:,}".replace(",", " ") + " so'm"
+        cards += f"<div class='card'><img src='/img/{a['p']}' loading='lazy'><div class='body'><div class='price'>{price_display}</div><div class='meta'>♻️ Obmen: {html.escape(a['ob'])} | 🔐 {html.escape(a['sc'])}</div><div class='desc'>{html.escape(a['inf'])}</div><a href='https://t.me{uname}' class='btn'>📩 Sotuvchi: {html.escape(a['ct'])}</a></div></div>"
+    if not cards:
+        cards = "<div class='empty'>😕 Bunday narx yoki o'yinchi bo'yicha akkauntlar topilmadi.</div>"
+    btns = [("all", "Barchasi"), ("50", "50 minggacha"), ("150", "50 - 150 ming"), ("300", "150 - 300 ming"), ("300p", "300 ming+"), ("obmen", "Faqat obmen")]
+    filter_html = "".join([f"<a href='/shop?f={k}&q={html.escape(q_val)}' class='fbtn {'active' if f_val == k else ''}'>{v}</a>" for k, v in btns])
+    page = PAGE_TPL.replace("COUNT_VAL", str(count)).replace("FVAL_VAL", html.escape(f_val)).replace("QVAL_VAL", html.escape(q_val)).replace("FILTER_VAL", filter_html).replace("CARDS_VAL", cards)
+    return web.Response(text=page, content_type="text/html")
+
 async def wh(r):
     return web.Response(text="OK")
 
 async def main():
     app = web.Application()
     app.router.add_get("/", wh)
+    app.router.add_get("/shop", shop_page)
+    app.router.add_get("/img/{fid}", img_proxy)
     runner = web.AppRunner(app)
     await runner.setup()
     await web.TCPSite(runner, "0.0.0.0", int(os.environ.get("PORT", 8080))).start()
