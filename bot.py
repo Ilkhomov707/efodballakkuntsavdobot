@@ -12,7 +12,7 @@ ADMIN_ID = 9248149429
 CHANNEL_ID = "@insiderefootball"
 BUY_BANNER_PHOTO = "AgACAgIAAxkBAAOyax6VsxKIZpzm6CB4qbXu8UrsuhUAAj4maxvbrPlIsX19mSPY-dkBAAMCAAN5AAM9BA"
 ADMIN_LIST = "@Ilkhomov_707\n@akhtamovich11"
-WEBAPP_URL = "https://onrender.com"
+WEBAPP_URL = "https://" + "efodballakkuntsavdobot-2." + "onrender.com"
 
 
 DAILY_LIMIT = 4
@@ -121,7 +121,7 @@ def gc_menu():
 
 def buy_gc_menu():
     return kb_m([[KeyboardButton(text="Faqat toza")], [KeyboardButton(text="Farqi yo'q")], [KeyboardButton(text="❌ Bekor qilish")]])
-    def cap_text(a):
+def cap_text(a):
     ft = f"\n\n<blockquote>Savdoni garant adminlar bilan qiling !</blockquote>\n\n<blockquote>Oldi sotdi Garant Adminlar:\n{ADMIN_LIST}</blockquote>\n\n<blockquote>E'lon berish uchun @efootball_uz_shop_bot</blockquote>"
     if a["tp"] == "s":
         if a["sold"]:
@@ -442,8 +442,9 @@ async def shop_page(r):
             continue
         count += 1
         uname = a["ct"].replace("@", "")
+        tg_link = "https://t.me" + uname
         price_display = "🔄 Faqat obmen" if rp == 0 else f"{rp:,}".replace(",", " ") + " so'm"
-        cards += f"<div class='card'><img src='/img/{a['p']}' loading='lazy'><div class='body'><div class='price'>{price_display}</div><div class='meta'>♻️ Obmen: {html.escape(a['ob'])} | 🔐 {html.escape(a['sc'])}</div><div class='desc'>{html.escape(a['inf'])}</div><a href='https://t.me{uname}' class='btn'>📩 Sotuvchi: {html.escape(a['ct'])}</a></div></div>"
+        cards += f"<div class='card'><img src='/img/{a['p']}' loading='lazy'><div class='body'><div class='price'>{price_display}</div><div class='meta'>♻️ Obmen: {html.escape(a['ob'])} | 🔐 {html.escape(a['sc'])}</div><div class='desc'>{html.escape(a['inf'])}</div><a href='{tg_link}' class='btn'>📩 Sotuvchi: {html.escape(a['ct'])}</a></div></div>"
     if not cards:
         cards = "<div class='empty'>😕 Bunday narx yoki o'yinchi bo'yicha akkauntlar topilmadi.</div>"
     btns = [("all", "Barchasi"), ("50", "50 minggacha"), ("150", "50 - 150 ming"), ("300", "150 - 300 ming"), ("300p", "300 ming+"), ("obmen", "Faqat obmen")]
